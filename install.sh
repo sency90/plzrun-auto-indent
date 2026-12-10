@@ -358,20 +358,21 @@ else
     warn "'code' CLI 없음 → 확장 '$EXT_ID' 수동 설치 필요."
 fi
 
-# --- 7. plzrun-vim-indent 확장 빌드(.vsix)+설치 (o/O 블록 들여쓰기) ---
+# --- 7. plzrun-vim-indent 확장 빌드(.vsix)+설치 ---
 EXT_VIM_SRC="$SCRIPT_DIR/vscode-extension/plzrun-vim-indent"
 EXT_VIM_ID="plzrun.plzrun-vim-indent"
 if command -v code >/dev/null 2>&1 && command -v zip >/dev/null 2>&1 && [ -d "$EXT_VIM_SRC" ]; then
+    EXT_VIM_VERSION="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$EXT_VIM_SRC/package.json")"
     VSIX_TMP="$(mktemp -d)"
     mkdir -p "$VSIX_TMP/pkg/extension"
     cp "$EXT_VIM_SRC/package.json" "$EXT_VIM_SRC/extension.js" "$VSIX_TMP/pkg/extension/"
-    cat > "$VSIX_TMP/pkg/extension.vsixmanifest" <<'XML'
+    cat > "$VSIX_TMP/pkg/extension.vsixmanifest" <<XML
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
   <Metadata>
-    <Identity Language="en-US" Id="plzrun-vim-indent" Version="0.0.3" Publisher="plzrun"/>
+    <Identity Language="en-US" Id="plzrun-vim-indent" Version="$EXT_VIM_VERSION" Publisher="plzrun"/>
     <DisplayName>plzrun vim block indent</DisplayName>
-    <Description>Block-aware o/O indentation for VSCodeVim</Description>
+    <Description>Block-aware indentation and C/C++ preprocessor % jumps for VSCodeVim</Description>
     <Categories>Other</Categories>
     <Properties><Property Id="Microsoft.VisualStudio.Code.Engine" Value="^1.60.0"/></Properties>
   </Metadata>
@@ -391,13 +392,13 @@ XML
 XML
     ( cd "$VSIX_TMP/pkg" && zip -q -r -X "$VSIX_TMP/plzrun-vim-indent.vsix" extension.vsixmanifest "[Content_Types].xml" extension )
     if code --install-extension "$VSIX_TMP/plzrun-vim-indent.vsix" --force >/dev/null 2>&1; then
-        log "VSCode 확장 설치: $EXT_VIM_ID (o/O 블록 들여쓰기)"
+        log "VSCode 확장 설치: $EXT_VIM_ID (v$EXT_VIM_VERSION)"
     else
-        warn "plzrun-vim-indent 설치 실패 — o/O 들여쓰기 동작 안 할 수 있음."
+        warn "plzrun-vim-indent 설치 실패 — VSCodeVim 들여쓰기와 전처리기 % 이동을 쓸 수 없을 수 있습니다."
     fi
     rm -rf "$VSIX_TMP"
 else
-    warn "code/zip 없음 또는 확장 소스 없음 → plzrun-vim-indent 설치 건너뜀 (o/O 들여쓰기 미동작)."
+    warn "code/zip 없음 또는 확장 소스 없음 → plzrun-vim-indent 설치 건너뜀."
 fi
 
 echo

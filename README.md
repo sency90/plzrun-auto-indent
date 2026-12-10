@@ -15,6 +15,7 @@ bash uninstall.sh    # 완전 제거 (만든 것만 정확히 되돌림)
 설치 후:
 - **터미널 vim**: 새로 켜고 `gg=G` → astyle 규칙으로 정렬. 일부만 `V`로 골라 `=`(또는 `==`, `=i{`) 해도 바깥 블록 깊이에 맞게 정렬
 - **VSCode**: `Reload Window` 후 `gg=G`(VSCodeVim) 또는 Format Document
+- **C/C++ 전처리 조건문**: VSCodeVim Normal 모드에서 `#if`부터 `#endif`까지 `%`로 이동
 
 ## 요구사항 (install.sh 가 먼저 검사, 미충족 시 아무것도 안 건드리고 중단)
 
@@ -40,7 +41,7 @@ bash uninstall.sh    # 완전 제거 (만든 것만 정확히 되돌림)
    - **VSCodeVim `o`/`O` 리맵** 추가(`vim.normalModeKeyBindingsNonRecursive`): native `o`(줄 열기+입력모드) 후 **`plzrun.fixIndent`(전용 확장)** 로 브래킷 깊이 기반 들여쓰기. `autoIndent:keep`라 `{` 사이 Enter는 1줄이면서도 `ko` 손버릇에서 커서가 항상 블록에 맞는 들여쓰기로 감(**빈 줄 위가 빈 줄이어도 정확** — reindent의 0열 문제 해결). 배열엔 **우리 2개 항목만 append**(사용자 다른 리맵 보존), uninstall 시 **우리 항목만 제거**
 5. **[macOS 한정] VSCode keybindings 병합** — `Option+←/→` → 커서 위치 히스토리 뒤로/앞으로(`navigateBack/Forward`, Windows의 `Alt+←/→`와 동일). 기존 바인딩 보존 + 우리 2개 항목만 append, uninstall 시 그 2개만 제거. 부작용: 에디터의 Option+←/→ 기본 '단어 단위 이동'이 덮임(Cmd+←/→, vim `b`/`w`는 그대로)
 6. **VSCode 확장 자동 설치** — `jkillian.custom-local-formatters` (astyle 포매터 다리)
-7. **전용 확장 `plzrun-vim-indent` 빌드+설치** — `vscode-extension/` 소스를 즉석에서 `.vsix`(zip)로 만들어 `code --install-extension`. 명령 2개: `plzrun.fixIndent`(o/O 줄 들여쓰기), `plzrun.reindentSelection`(visual `=` 선택영역 재들여쓰기 — 바깥 맥락 유지). 둘 다 파일 처음부터 미닫힌 `{` 개수로 블록 깊이 계산(`}` 시작 줄은 −1). VSCode 전용(Visual Studio 아님).
+7. **전용 확장 `plzrun-vim-indent` 빌드+설치** — `vscode-extension/` 소스를 즉석에서 `.vsix`(zip)로 만들어 `code --install-extension`. 명령 2개: `plzrun.fixIndent`(o/O 줄 들여쓰기), `plzrun.reindentSelection`(visual `=` 선택영역 재들여쓰기 — 바깥 맥락 유지). 둘 다 파일 처음부터 미닫힌 `{` 개수로 블록 깊이 계산(`}` 시작 줄은 −1). VSCode 전용(Visual Studio 아님). 같은 확장이 전처리 지시문에서 `%` 이동도 지원한다.
 
 ## uninstall.sh 가 되돌리는 것
 
@@ -90,3 +91,13 @@ plzrun-auto-indent/
 - **Artistic Style (astyle)** — MIT License, (c) The Artistic Style Authors.
   소스: `vendor/astyle-3.6.16/`, 라이선스 전문: `vendor/astyle-3.6.16/LICENSE.md`,
   홈: https://astyle.sourceforge.net/
+
+## VSCodeVim 전처리 조건문 이동
+
+C/C++ 파일의 Normal 모드에서 지시문 이름 위나 앞에 커서를 두고 `%`를 누른다.
+`#if`, `#ifdef`, `#ifndef`에서 같은 묶음의 다음 `#elif`, `#else`, `#endif`로 이동한다.
+`#endif`에서는 여는 지시문으로 돌아가며, 중첩된 다른 묶음은 건너뛴다.
+
+기존 괄호 이동, `50%` 같은 줄 이동, 사용자 리맵에는 설정을 추가하거나 덮어쓰지 않는다.
+VSCodeVim 1.33.1에서 확인했다. 두 확장이 같은 곳에서 실행될 때만 전처리기 이동이 추가된다.
+VSCodeVim 버전이 바뀌어 내부 연결을 쓸 수 없으면 원래 `%` 동작을 유지한다.
